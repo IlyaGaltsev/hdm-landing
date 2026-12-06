@@ -1,0 +1,29 @@
+"$schema" = "./node_modules/wrangler/config-schema.json"
+name = "hdm-music-site"
+account_id = "22efd85fa37253338e7bd0eddc102ac5"
+compatibility_date = "2026-12-06"
+# A custom domain would otherwise turn workers.dev off. Keep the subdomain.
+workers_dev = true
+
+# Custom domain already attached to this Worker.
+[[routes]]
+pattern = "music.however-digital.fyi"
+custom_domain = true
+
+[assets]
+directory = "./public"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"
+
+# `wrangler deploy` and `wrangler dev` run this before serving.
+# Workers Builds can leave its own build command empty and still get a site,
+# because the default deploy command is `npx wrangler deploy`.
+[build]
+command = "npm run build"
+watch_dir = ["site", "scripts"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
