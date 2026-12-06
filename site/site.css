@@ -153,7 +153,21 @@ main:focus { outline: none; }
   text-decoration: none;
 }
 
-.brand img { width: 2.25rem; height: 2.25rem; }
+.brand picture,
+.brand img,
+.foot-brand img {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.foot-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.foot-brand img { width: 1.5rem; height: 1.5rem; }
 
 .brand-name { font-size: 1.2rem; }
 

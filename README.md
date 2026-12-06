@@ -46,4 +46,4 @@ Set `appStoreLive` to `true` in `site/config.mjs` when the listing is public. Th
 
 ## Change the icon
 
-There is no final app icon yet. The placeholder mark is `site/brand/mark.svg` (a silver disc). Replace that file and rebuild. Favicon, apple-touch icon, and manifest icons are rasterized from it.
+The app icon is `site/brand/icon.png` (1024×1024). Replace that file and rebuild. The header and footer logo, `favicon.ico`, the PNG favicons, the apple-touch icon, the manifest icons, and the social images are generated from it.

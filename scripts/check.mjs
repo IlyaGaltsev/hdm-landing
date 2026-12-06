@@ -56,5 +56,9 @@ assert.match(missing, /noindex/);
 assert.match(readFileSync("public/robots.txt", "utf8"), /Sitemap: https:\/\/music\.however-digital\.fyi\/sitemap\.xml/);
 assert.match(readFileSync("public/sitemap.xml", "utf8"), /hreflang="ru"/);
 assert.match(readFileSync("public/site.webmanifest", "utf8"), /However Digital Music/);
+assert.match(en, /\/brand\/mark\.avif/);
+assert.match(en, /icon-512\.png/);
+assert.doesNotMatch(en, /mark\.svg/);
+assert.equal(readFileSync("public/favicon.ico").length > 100, true);
 
 console.log("checks ok");
