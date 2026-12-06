@@ -47,20 +47,20 @@ Confirmed for v1.0:
 - Existing URLs that must keep working: /privacy/ and /support/, plus a 404 page.
 - Languages: English and Russian. Browser language (ru, and uk, be, kk) may auto-switch to Russian on the first visit only, via JavaScript, never when a language was chosen manually. Manual choice is stored in localStorage. No server-side Accept-Language redirect. Crawlable static pages at / (English, x-default) and /ru/.
 - Worker name `hdm-music-site`, account id 22efd85fa37253338e7bd0eddc102ac5, custom domain music.however-digital.fyi.
-- There is no app icon file yet. The site uses one swap-able mark file.
+- The app icon is `site/brand/icon.png`. Favicons and social images are generated from that file.
 
 ## Brand Commitments
 
 - Name: HDM. Expansion: However Digital Music. Do not translate the name.
 - Voice: plain and specific. No subscription pitch, no streaming comparison theater, no playlist claims for v1.0.
 - Dark product landing. The app screenshots are part of the page (home with mini-player, full player, library, account, search). Their UI is Russian on every language version.
-- The mark is a placeholder until a real icon exists, and it lives in one file.
+- The icon is the silver disc with HDM on a black rounded square, in one file.
 
 ## Evidence on Hand
 
 - Product facts and legal/support copy in the build brief and the previous privacy, support, home, and 404 pages.
 - iPhone screenshots (1320×2868) and iPad screenshots (2064×2752), orders 01 home, 02 player, 03 library, 04 account, 05 search. iPad set includes 01, 02, and 04.
-- No app icon file. No live App Store listing. No testimonials, ratings, or download counts. Do not invent them.
+- App icon: `site/brand/icon.png`. No live App Store listing. No testimonials, ratings, or download counts. Do not invent them.
 
 ## Product Principles
 

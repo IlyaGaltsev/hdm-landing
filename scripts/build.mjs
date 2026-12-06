@@ -103,12 +103,23 @@ function badge(lang, size, withRequires) {
   return `<div class="action"><a class="store" href="${esc(appStoreUrl)}"><img src="/brand/app-store-${lang}.svg" width="${size[lang].w}" height="${size[lang].h}" alt="${esc(t.storeAlt)}"></a>${soon}${requires}</div>`;
 }
 
+const iconLinks = `<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">`;
+
+function brandMark() {
+  return `<picture><source type="image/avif" srcset="/brand/mark.avif"><source type="image/webp" srcset="/brand/mark.webp"><img src="/brand/mark.png" width="72" height="72" alt=""></picture>`;
+}
+
 function header(lang, page) {
   const t = copy[lang];
   const other = lang === "en" ? "ru" : "en";
   return `<a class="skip" href="#content">${esc(t.skip)}</a>
 <header class="chassis"><div class="wrap bar">
-<a class="brand" href="${paths.home[lang]}"><img src="/brand/mark.svg" width="36" height="36" alt=""><span class="brand-name">HDM</span></a>
+<a class="brand" href="${paths.home[lang]}">${brandMark()}<span class="brand-name">HDM</span></a>
 <div class="bar-end">
 <nav class="lang" aria-label="${esc(t.langLabel)}">
 <a href="${paths[page][lang]}" hreflang="${lang}" lang="${lang}" data-lang="${lang}" aria-current="true">${lang.toUpperCase()}</a>
@@ -124,7 +135,7 @@ function header(lang, page) {
 function footer(lang) {
   const t = copy[lang];
   return `<footer class="site-footer"><div class="wrap">
-<p>${esc(t.footerNote)}</p>
+<p class="foot-brand">${brandMark()}<span>${esc(t.footerNote)}</span></p>
 <p>${esc(t.developerLine)}: ${esc(developer)} · <a href="mailto:${esc(email)}">${esc(email)}</a></p>
 <p><a href="${esc(parentUrl)}">${esc(parentName)}</a></p>
 <nav class="foot-links" aria-label="${esc(t.pagesLabel)}">
@@ -198,10 +209,7 @@ ${itunes}
 <meta name="twitter:title" content="${esc(meta.title)}">
 <meta name="twitter:description" content="${esc(meta.description)}">
 <meta name="twitter:image" content="${ogImage}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+${iconLinks}
 ${fontPreload}
 ${imagePreload}
 <link rel="stylesheet" href="/site.css">
@@ -303,6 +311,7 @@ function homeJson(lang, images) {
         "@id": `${parentUrl}#organization`,
         name: parentName,
         url: parentUrl,
+        logo: `${origin}/icon-512.png`,
       },
       {
         "@type": ["MobileApplication", "SoftwareApplication"],
@@ -316,6 +325,8 @@ function homeJson(lang, images) {
         isAccessibleForFree: true,
         inLanguage: ["en", "ru"],
         description: t.homeMeta.description,
+        image: `${origin}/icon-512.png`,
+        logo: `${origin}/icon-512.png`,
         screenshot: shots,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         author: { "@type": "Person", name: developer, email },
@@ -357,15 +368,15 @@ function notFoundPage(badgeSize) {
 <meta name="description" content="HDM — However Digital Music.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#110f0c">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${iconLinks}
 <link rel="stylesheet" href="/site.css">
 <script src="/not-found.js"></script>
 </head>
 <body>
 <a class="skip" href="#content"><span class="t-en">${esc(copy.en.skip)}</span><span class="t-ru">${esc(copy.ru.skip)}</span></a>
 <header class="chassis"><div class="wrap bar">
-<a class="brand t-en" href="/"><img src="/brand/mark.svg" width="36" height="36" alt=""><span class="brand-name">HDM</span></a>
-<a class="brand t-ru" href="/ru/"><img src="/brand/mark.svg" width="36" height="36" alt=""><span class="brand-name">HDM</span></a>
+<a class="brand t-en" href="/">${brandMark()}<span class="brand-name">HDM</span></a>
+<a class="brand t-ru" href="/ru/">${brandMark()}<span class="brand-name">HDM</span></a>
 <div class="bar-end">
 <div class="lang" role="group" aria-label="Language">
 <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
@@ -477,7 +488,7 @@ function wrapText(fonts, text, size, maxWidth) {
   return lines;
 }
 
-async function ogImages(fonts) {
+async function ogImages(fonts, cleared) {
   const phone = await sharp(join(root, "site", "screenshots", "iphone-home.png"))
     .resize({ height: 560 })
     .png()
@@ -498,7 +509,7 @@ async function ogImages(fonts) {
   for (const lang of ["en", "ru"]) {
     const primary = lang === "ru" ? [fonts.cyrillic, fonts.latin] : [fonts.latin, fonts.cyrillic];
     const headline = lang === "en" ? lines.en : lines.ru;
-    let text = drawText([fonts.latin], "HDM", 156, 118, 42, "#f4efe6").paths;
+    let text = drawText([fonts.latin], "HDM", 188, 118, 42, "#f4efe6").paths;
     headline.forEach((line, index) => {
       text += drawText(primary, line, 64, 250 + index * 74, 64, "#f4efe6").paths;
     });
@@ -508,30 +519,85 @@ async function ogImages(fonts) {
     text += drawText(primary, sub, 64, 250 + headline.length * 74 + 20, 26, "#c4b8a6").paths;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <rect width="1200" height="630" fill="#110f0c"/>
-<circle cx="96" cy="104" r="32" fill="#d9d3c7"/>
-<circle cx="96" cy="104" r="8" fill="#14110e"/>
 ${text}
 </svg>`;
+    const ogIcon = await sharp(cleared).resize(112, 112).png().toBuffer();
     await sharp(Buffer.from(svg))
-      .composite([{ input: rounded, left: 1200 - phone.info.width - 64, top: 36 }])
+      .composite([
+        { input: ogIcon, left: 60, top: 48 },
+        { input: rounded, left: 1200 - phone.info.width - 64, top: 36 },
+      ])
       .png()
       .toFile(join(pub, `og-${lang}.png`));
   }
 }
 
-async function icons() {
-  const mark = join(root, "site", "brand", "mark.svg");
-  cpSync(mark, join(pub, "favicon.svg"));
-  cpSync(mark, join(pub, "brand", "mark.svg"));
-  await sharp(mark).resize(32, 32).png().toFile(join(pub, "favicon-32.png"));
-  for (const size of [180, 192, 512]) {
-    const disc = Math.round(size * 0.72);
-    const rendered = await sharp(mark).resize(disc, disc).png().toBuffer();
-    const name = size === 180 ? "apple-touch-icon.png" : `icon-${size}.png`;
-    await sharp({
-      create: { width: size, height: size, channels: 4, background: "#110f0c" },
-    }).composite([{ input: rendered, gravity: "centre" }]).png().toFile(join(pub, name));
+function pngIco(images) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(images.length, 4);
+  let offset = 6 + images.length * 16;
+  const entries = [];
+  for (const { size, buffer } of images) {
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(size >= 256 ? 0 : size, 0);
+    entry.writeUInt8(size >= 256 ? 0 : size, 1);
+    entry.writeUInt16LE(1, 4);
+    entry.writeUInt16LE(32, 6);
+    entry.writeUInt32LE(buffer.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += buffer.length;
+    entries.push(entry);
   }
+  return Buffer.concat([header, ...entries, ...images.map((image) => image.buffer)]);
+}
+
+async function clearedIcon() {
+  const source = join(root, "site", "brand", "icon.png");
+  const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const width = info.width;
+  const height = info.height;
+  const seen = new Uint8Array(width * height);
+  const stack = [0, width - 1, (height - 1) * width, height * width - 1];
+  while (stack.length) {
+    const index = stack.pop();
+    if (seen[index]) continue;
+    const offset = index * 4;
+    const red = data[offset];
+    const green = data[offset + 1];
+    const blue = data[offset + 2];
+    if (red > 16 || green > 16 || blue > 16) continue;
+    seen[index] = 1;
+    const max = Math.max(red, green, blue);
+    data[offset + 3] = max <= 2 ? 0 : Math.min(255, Math.round((max / 16) * 220));
+    const x = index % width;
+    const y = Math.floor(index / width);
+    if (x > 0) stack.push(index - 1);
+    if (x + 1 < width) stack.push(index + 1);
+    if (y > 0) stack.push(index - width);
+    if (y + 1 < height) stack.push(index + width);
+  }
+  return sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
+}
+
+async function icons() {
+  const source = join(root, "site", "brand", "icon.png");
+  const cleared = await clearedIcon();
+  await sharp(cleared).resize(72, 72).avif({ quality: 46, effort: 4 }).toFile(join(pub, "brand", "mark.avif"));
+  await sharp(cleared).resize(72, 72).webp({ quality: 72 }).toFile(join(pub, "brand", "mark.webp"));
+  await sharp(cleared).resize(72, 72).png({ compressionLevel: 9 }).toFile(join(pub, "brand", "mark.png"));
+  const favicons = [];
+  for (const size of [16, 32, 48]) {
+    const buffer = await sharp(source).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
+    await sharp(buffer).toFile(join(pub, `favicon-${size}.png`));
+    favicons.push({ size, buffer });
+  }
+  write(join(pub, "favicon.ico"), pngIco(favicons));
+  await sharp(source).resize(180, 180).png({ compressionLevel: 9 }).toFile(join(pub, "apple-touch-icon.png"));
+  await sharp(source).resize(192, 192).png({ compressionLevel: 9 }).toFile(join(pub, "icon-192.png"));
+  await sharp(source).resize(512, 512).png({ compressionLevel: 9 }).toFile(join(pub, "icon-512.png"));
+  return cleared;
 }
 
 function clientScripts() {
@@ -641,8 +707,8 @@ const badgeSize = {
 };
 const latin = opentype.parse(readFileSync(join(fontRoot, "sofia-sans", "files", "sofia-sans-latin-700-normal.woff")));
 const cyrillic = opentype.parse(readFileSync(join(fontRoot, "sofia-sans", "files", "sofia-sans-cyrillic-700-normal.woff")));
-await ogImages({ latin, cyrillic });
-await icons();
+const cleared = await icons();
+await ogImages({ latin, cyrillic }, cleared);
 
 for (const lang of ["en", "ru"]) {
   const homePath = paths.home[lang];
