@@ -34,8 +34,12 @@ for (const html of [en, ru, privacy, privacyRu, support, supportRu]) {
   assert.match(html, /hreflang="x-default"/);
   assert.match(html, /<html lang="(en|ru)">/);
 }
-assert.match(en, /Coming soon to the App Store/);
-assert.match(ru, /Скоро в App Store/);
+assert.doesNotMatch(en, /Coming soon to the App Store/);
+assert.doesNotMatch(ru, /Скоро в App Store/);
+assert.doesNotMatch(en, /class="soon"/);
+assert.doesNotMatch(ru, /class="soon"/);
+assert.match(en, /apple-itunes-app/);
+assert.match(ru, /apple-itunes-app/);
 assert.match(en, /https:\/\/apps\.apple\.com\/app\/id6843784339/);
 assert.match(en, /MusicApplication/);
 assert.match(en, /"price":"0"/);
