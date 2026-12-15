@@ -7,7 +7,7 @@
  * “Coming soon to the App Store” / “Скоро в App Store”.
  * While it is true, that line is not rendered.
  */
-export const appStoreLive = false;
+export const appStoreLive = true;
 
 export const appStoreUrl = "https://apps.apple.com/app/id6843784339";
 export const appId = "6843784339";
