@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import opentype from "opentype.js";
@@ -85,15 +85,52 @@ function waveform() {
   return `<div class="scale"><svg class="scale-svg" viewBox="0 0 960 72" preserveAspectRatio="none" aria-hidden="true">${rects}</svg><div class="playhead"></div></div>`;
 }
 
-function picture(img, alt, eager) {
+function picture(img, alt, eager, sizes) {
   const loading = eager
     ? ` fetchpriority="high" decoding="async"`
     : ` loading="lazy" decoding="async"`;
-  return `<picture><source type="image/avif" srcset="${img.avif}"><source type="image/webp" srcset="${img.webp}"><img src="${img.png}" width="${img.w}" height="${img.h}" alt="${esc(alt)}"${loading}></picture>`;
+  const sizesAttr = sizes ? ` sizes="${sizes}"` : "";
+  return `<picture><source type="image/avif" srcset="${img.avif}"${sizesAttr}><source type="image/webp" srcset="${img.webp}"${sizesAttr}><img src="${img.png}" width="${img.w}" height="${img.h}" alt="${esc(alt)}"${loading}></picture>`;
 }
 
+const SIZES = {
+  hero: "(max-width: 520px) 70vw, 320px",
+  heroBack: "(max-width: 520px) 48vw, 240px",
+  iphone: "(max-width: 600px) 62vw, 246px",
+  ipad: "(max-width: 600px) 82vw, 470px",
+};
+
 function figure(img, shot, eager) {
-  return `<figure><div class="window">${picture(img, shot.alt, eager)}</div><figcaption>${esc(shot.caption)}</figcaption></figure>`;
+  const kind = img.kind === "ipad" ? "ipad" : "iphone";
+  return `<figure class="shot shot-${kind}"><div class="device device-${kind}"><div class="screen">${picture(img, shot.alt, eager, SIZES[kind])}</div></div><figcaption>${esc(shot.caption)}</figcaption></figure>`;
+}
+
+const FEATURE_ICONS = [
+  // Source folder
+  `<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2l2 2H18.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 10.5v5m-2.2-2.2L12 15.5l2.2-2.2"/>`,
+  // Import from Files
+  `<path d="M12 3v11m-4-4 4 4 4-4"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/>`,
+  // Open in HDM
+  `<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l4 4-4 4M14 12H4"/>`,
+  // Player
+  `<circle cx="12" cy="12" r="9"/><path d="M10 8.8v6.4l5.2-3.2z"/>`,
+  // Library
+  `<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18.5" cy="18" r="1.5"/>`,
+  // Cover art
+  `<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="9" cy="9" r="1.6"/><path d="m20.5 15.5-4.8-4.8L6 20.3"/>`,
+  // Tidy titles
+  `<path d="M5 7V5h14v2M12 5v14M9.5 19h5"/><path d="m16.5 14.5 1.3 1.3 2.7-2.8"/>`,
+  // Share
+  `<path d="M12 15V4m-3.5 3.5L12 4l3.5 3.5"/><path d="M7 10H5.5A1.5 1.5 0 0 0 4 11.5v7A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18.5 10H17"/>`,
+];
+
+function featureIcon(index) {
+  const body = FEATURE_ICONS[index % FEATURE_ICONS.length];
+  return `<span class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg></span>`;
+}
+
+function heroIcon() {
+  return `<picture><source type="image/avif" srcset="/brand/hero-icon.avif"><source type="image/webp" srcset="/brand/hero-icon.webp"><img class="hero-icon" src="/brand/hero-icon.png" width="160" height="160" alt="" decoding="async"></picture>`;
 }
 
 function badge(lang, size, withRequires) {
@@ -187,7 +224,8 @@ function shell({ lang, page, path, meta, body, images, preloadImage, jsonld, noi
 <meta name="description" content="${esc(meta.description)}">
 ${meta.keywords ? `<meta name="keywords" content="${esc(meta.keywords)}">` : ""}
 <meta name="author" content="${esc(developer)}">
-<meta name="theme-color" content="#110f0c">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050507" media="(prefers-color-scheme: dark)">
 ${robots}
 ${itunes}
 <link rel="canonical" href="${canonical}">
@@ -230,18 +268,24 @@ ${footer(lang)}
 function homeBody(lang, images, badgeSize) {
   const t = copy[lang];
   const hero = images["iphone-home"];
-  const shots = t.shots.map((shot, index) => figure(images[shot.id], shot, index === 0 && false)).join("");
+  const heroBack = images["iphone-player"];
+  const shots = t.shots.map((shot) => figure(images[shot.id], shot, false)).join("");
   const ipad = t.ipad.map((shot) => figure(images[shot.id], shot, false)).join("");
-  const features = t.features.map((item) => `<li${item.wide ? ` class="wide"` : ""}><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p></li>`).join("");
+  const features = t.features.map((item, index) => `<li class="card${item.wide ? " wide" : ""}" style="--i:${index}">${featureIcon(index)}<div class="card-text"><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p></div></li>`).join("");
   const faq = t.faq.map((item) => `<details><summary>${esc(item.q)}</summary><p>${esc(item.a)}</p></details>`).join("");
   return `<section class="hero"><div class="wrap">
 <div class="hero-layout">
 <div class="hero-copy">
+<p class="eyebrow">${heroIcon()}<span>HDM <span class="dot" aria-hidden="true">·</span> ${esc(t.footerNote)}</span></p>
 <h1>${esc(t.hero.title)}</h1>
 <p class="lede">${esc(t.hero.lede)}</p>
 ${badge(lang, badgeSize, true)}
 </div>
-<div class="hero-shot"><div class="window">${picture(hero, t.hero.shotAlt, true)}</div></div>
+<div class="hero-stage">
+<div class="stage-glow" aria-hidden="true"></div>
+<div class="device device-iphone device-back" aria-hidden="true"><div class="screen">${picture(heroBack, "", false, SIZES.heroBack)}</div></div>
+<div class="device device-iphone device-front"><div class="screen">${picture(hero, t.hero.shotAlt, true, SIZES.hero)}</div></div>
+</div>
 </div>
 ${waveform()}
 </div></section>
@@ -249,29 +293,30 @@ ${waveform()}
 <h2 id="features-title">${esc(t.featuresTitle)}</h2>
 <ul class="scale-list">${features}</ul>
 </div></section>
-<section class="section"><div class="wrap">
+<section class="section gallery"><div class="wrap">
 <h2 id="gallery-title">${esc(t.galleryTitle)}</h2>
 <div class="reel" tabindex="0" role="region" aria-labelledby="gallery-title">${shots}</div>
 </div></section>
-<section class="section"><div class="wrap">
+<section class="section gallery"><div class="wrap">
 <h2 id="ipad-title">${esc(t.ipadTitle)}</h2>
 <p class="lede">${esc(t.ipadLede)}</p>
 <div class="reel wide" tabindex="0" role="region" aria-labelledby="ipad-title">${ipad}</div>
 </div></section>
-<section class="on-device" aria-labelledby="device-title"><div class="wrap">
+<section class="on-device" aria-labelledby="device-title"><div class="wrap"><div class="panel">
 <h2 id="device-title">${esc(t.privacyTitle)}</h2>
 <p class="statement">${esc(t.privacyStatement)}</p>
 <p class="body">${esc(t.privacyBody)}</p>
 <a class="more" href="${paths.privacy[lang]}">${esc(t.privacyLink)}</a>
-</div></section>
-<section class="section" aria-labelledby="faq-title"><div class="wrap">
+</div></div></section>
+<section class="section" aria-labelledby="faq-title"><div class="wrap faq-wrap">
 <h2 id="faq-title">${esc(t.faqTitle)}</h2>
 <div class="faq">${faq}</div>
 </div></section>
-<section class="section close"><div class="wrap">
+<section class="section close"><div class="wrap"><div class="cta">
+${brandMark()}
 <h2>${esc(t.closeTitle)}</h2>
 ${badge(lang, badgeSize, false)}
-</div></section>`;
+</div></div></section>`;
 }
 
 function privacyBody(lang) {
@@ -367,7 +412,8 @@ function notFoundPage(badgeSize) {
 <title>${esc(copy.en.notFoundTitle)}</title>
 <meta name="description" content="HDM — However Digital Music.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#110f0c">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050507" media="(prefers-color-scheme: dark)">
 ${iconLinks}
 <link rel="stylesheet" href="/site.css">
 <script src="/not-found.js"></script>
@@ -425,19 +471,56 @@ function fontsCss() {
   return css;
 }
 
-async function rasterShots() {
+// Responsive widths per device kind. The largest width is also the plain PNG src.
+const WIDTHS = {
+  iphone: [280, 400, 560, 800],
+  ipad: [480, 700, 1000, 1400],
+};
+
+/**
+ * Screenshots per language.
+ *
+ * Russian pages use site/screenshots/<name>.png.
+ * English pages use site/screenshots/en/<name>.png when that file exists and
+ * otherwise fall back to the Russian screenshot with the same name.
+ * See site/screenshots/en/README.md for the expected file names and sizes.
+ */
+export const enShotStatus = {};
+
+async function rasterSet(lang) {
   const out = {};
-  for (const [id, [file, width]] of Object.entries(SHOTS)) {
-    const src = join(root, "site", "screenshots", file);
-    const pipeline = sharp(src).resize({ width, withoutEnlargement: true });
-    const png = await pipeline.clone().png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
-    const base = `/media/${id}`;
-    await sharp(png.data).toFile(join(pub, "media", `${id}.png`));
-    await sharp(png.data).webp({ quality: 70 }).toFile(join(pub, "media", `${id}.webp`));
-    await sharp(png.data).avif({ quality: 48, effort: 4 }).toFile(join(pub, "media", `${id}.avif`));
-    out[id] = { w: png.info.width, h: png.info.height, png: `${base}.png`, webp: `${base}.webp`, avif: `${base}.avif` };
+  for (const [id, [file]] of Object.entries(SHOTS)) {
+    const localized = join(root, "site", "screenshots", "en", file);
+    const useLocalized = lang === "en" && existsSync(localized);
+    if (lang === "en") enShotStatus[file] = useLocalized;
+    const src = useLocalized ? localized : join(root, "site", "screenshots", file);
+    const kind = id.startsWith("ipad") ? "ipad" : "iphone";
+    const prefix = useLocalized ? "en-" : "";
+    const widths = WIDTHS[kind];
+    const entry = { avif: [], webp: [], kind };
+    for (const width of widths) {
+      const stem = `${prefix}${id}-${width}`;
+      const png = await sharp(src).resize({ width, withoutEnlargement: true }).png().toBuffer({ resolveWithObject: true });
+      await sharp(png.data).avif({ quality: 50, effort: 4 }).toFile(join(pub, "media", `${stem}.avif`));
+      await sharp(png.data).webp({ quality: 72 }).toFile(join(pub, "media", `${stem}.webp`));
+      entry.avif.push(`/media/${stem}.avif ${png.info.width}w`);
+      entry.webp.push(`/media/${stem}.webp ${png.info.width}w`);
+      if (width === widths[widths.length - 1]) {
+        await sharp(png.data).png({ compressionLevel: 9 }).toFile(join(pub, "media", `${prefix}${id}.png`));
+        entry.png = `/media/${prefix}${id}.png`;
+        entry.w = png.info.width;
+        entry.h = png.info.height;
+      }
+    }
+    entry.avif = entry.avif.join(", ");
+    entry.webp = entry.webp.join(", ");
+    out[id] = entry;
   }
   return out;
+}
+
+async function rasterShots() {
+  return { ru: await rasterSet("ru"), en: await rasterSet("en") };
 }
 
 function svgBox(file) {
@@ -489,24 +572,26 @@ function wrapText(fonts, text, size, maxWidth) {
 }
 
 async function ogImages(fonts, cleared) {
-  const phone = await sharp(join(root, "site", "screenshots", "iphone-home.png"))
-    .resize({ height: 560 })
-    .png()
-    .toBuffer({ resolveWithObject: true });
   const radius = 28;
-  const rounded = await sharp(phone.data)
-    .composite([{
-      input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${phone.info.width}" height="${phone.info.height}"><rect width="100%" height="100%" rx="${radius}" ry="${radius}" fill="#fff"/></svg>`),
-      blend: "dest-in",
-    }])
-    .png()
-    .toBuffer();
   const lines = {
     en: ["A player for", "your own music."],
     ru: wrapText([fonts.cyrillic, fonts.latin], "Плеер для вашей музыки.", 58, 620),
   };
   if (lines.ru.length > 3) lines.ru = ["Плеер для", "вашей музыки."];
   for (const lang of ["en", "ru"]) {
+    const localized = join(root, "site", "screenshots", "en", "iphone-home.png");
+    const ogShot = lang === "en" && existsSync(localized) ? localized : join(root, "site", "screenshots", "iphone-home.png");
+    const phone = await sharp(ogShot)
+      .resize({ height: 560 })
+      .png()
+      .toBuffer({ resolveWithObject: true });
+    const rounded = await sharp(phone.data)
+      .composite([{
+        input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${phone.info.width}" height="${phone.info.height}"><rect width="100%" height="100%" rx="${radius}" ry="${radius}" fill="#fff"/></svg>`),
+        blend: "dest-in",
+      }])
+      .png()
+      .toBuffer();
     const primary = lang === "ru" ? [fonts.cyrillic, fonts.latin] : [fonts.latin, fonts.cyrillic];
     const headline = lang === "en" ? lines.en : lines.ru;
     let text = drawText([fonts.latin], "HDM", 188, 118, 42, "#f4efe6").paths;
@@ -587,6 +672,9 @@ async function icons() {
   await sharp(cleared).resize(72, 72).avif({ quality: 46, effort: 4 }).toFile(join(pub, "brand", "mark.avif"));
   await sharp(cleared).resize(72, 72).webp({ quality: 72 }).toFile(join(pub, "brand", "mark.webp"));
   await sharp(cleared).resize(72, 72).png({ compressionLevel: 9 }).toFile(join(pub, "brand", "mark.png"));
+  await sharp(cleared).resize(160, 160).avif({ quality: 55, effort: 4 }).toFile(join(pub, "brand", "hero-icon.avif"));
+  await sharp(cleared).resize(160, 160).webp({ quality: 80 }).toFile(join(pub, "brand", "hero-icon.webp"));
+  await sharp(cleared).resize(160, 160).png({ compressionLevel: 9 }).toFile(join(pub, "brand", "hero-icon.png"));
   const favicons = [];
   for (const size of [16, 32, 48]) {
     const buffer = await sharp(source).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
@@ -717,9 +805,9 @@ for (const lang of ["en", "ru"]) {
     page: "home",
     path: homePath,
     meta: copy[lang].homeMeta,
-    body: homeBody(lang, images, badgeSize),
-    preloadImage: images["iphone-home"].avif,
-    jsonld: homeJson(lang, images),
+    body: homeBody(lang, images[lang], badgeSize),
+    preloadImage: images[lang]["iphone-home"].avif.split(",")[1].trim().split(" ")[0],
+    jsonld: homeJson(lang, images[lang]),
   }));
   const privacyPath = paths.privacy[lang];
   write(join(pub, privacyPath, "index.html"), shell({
@@ -772,3 +860,9 @@ write(join(pub, "_headers"), `/*
 `);
 
 console.log("Built", pub);
+const missingEn = Object.entries(enShotStatus).filter(([, ok]) => !ok).map(([f]) => f);
+if (missingEn.length) {
+  console.log(`EN screenshots: ${missingEn.length} of ${Object.keys(enShotStatus).length} missing in site/screenshots/en/, using the Russian ones for: ${missingEn.join(", ")}`);
+} else {
+  console.log("EN screenshots: using site/screenshots/en/ for every screenshot");
+}
