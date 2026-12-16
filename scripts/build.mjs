@@ -156,7 +156,7 @@ function header(lang, page) {
   const other = lang === "en" ? "ru" : "en";
   return `<a class="skip" href="#content">${esc(t.skip)}</a>
 <header class="chassis"><div class="wrap bar">
-<a class="brand" href="${paths.home[lang]}">${brandMark()}<span class="brand-name">HDM</span></a>
+<a class="brand" href="${paths.home[lang]}">${brandMark()}<span class="visually-hidden">HDM</span></a>
 <div class="bar-end">
 <nav class="lang" aria-label="${esc(t.langLabel)}">
 <a href="${paths[page][lang]}" hreflang="${lang}" lang="${lang}" data-lang="${lang}" aria-current="true">${lang.toUpperCase()}</a>
@@ -276,10 +276,9 @@ function homeBody(lang, images, badgeSize) {
   return `<section class="hero"><div class="wrap">
 <div class="hero-layout">
 <div class="hero-copy">
-<p class="eyebrow">${heroIcon()}<span>HDM <span class="dot" aria-hidden="true">·</span> ${esc(t.footerNote)}</span></p>
 <h1>${esc(t.hero.title)}</h1>
 <p class="lede">${esc(t.hero.lede)}</p>
-${badge(lang, badgeSize, true)}
+${badge(lang, badgeSize, false)}
 </div>
 <div class="hero-stage">
 <div class="stage-glow" aria-hidden="true"></div>
@@ -421,8 +420,8 @@ ${iconLinks}
 <body>
 <a class="skip" href="#content"><span class="t-en">${esc(copy.en.skip)}</span><span class="t-ru">${esc(copy.ru.skip)}</span></a>
 <header class="chassis"><div class="wrap bar">
-<a class="brand t-en" href="/">${brandMark()}<span class="brand-name">HDM</span></a>
-<a class="brand t-ru" href="/ru/">${brandMark()}<span class="brand-name">HDM</span></a>
+<a class="brand t-en" href="/">${brandMark()}<span class="visually-hidden">HDM</span></a>
+<a class="brand t-ru" href="/ru/">${brandMark()}<span class="visually-hidden">HDM</span></a>
 <div class="bar-end">
 <div class="lang" role="group" aria-label="Language">
 <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
