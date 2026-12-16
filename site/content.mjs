@@ -11,6 +11,8 @@ export const copy = {
     pagesLabel: "Pages",
     privacy: "Privacy",
     support: "Support",
+    download: "Download",
+    footApp: "App",
     home: "Home",
     soon: "Coming soon to the App Store",
     storeAlt: "Download on the App Store",
@@ -22,9 +24,9 @@ export const copy = {
     notFoundLede: "That address is not on this site.",
     notFoundHome: "Home",
     homeMeta: {
-      title: "HDM — Offline music player for iPhone",
+      title: "HDM — Free Offline Music Player for iPhone & iPad",
       description:
-        "Free offline music player for iPhone and iPad. Play your own MP3, M4A, WAV and AIFF files. No subscription, no streaming, no ads, no sign-up.",
+        "HDM is a free offline music player for iPhone and iPad. Play your own MP3, M4A, WAV and AIFF files with no subscription, no ads and no account.",
       keywords:
         "offline music player iPhone, mp3 player for iOS, iPad music player offline, play local audio files iPhone, AAC WAV AIFF player iOS",
     },
@@ -157,9 +159,12 @@ export const copy = {
         a: "Not in version 1.0. Playlists are planned for a later version.",
       },
     ],
-    closeTitle: "Play what you already have.",
+    scanTitle: "Scan to download HDM",
+    qrAlt: "QR code that opens HDM on the App Store",
+    ogAlt: "HDM, a free offline music player for iPhone and iPad: the app icon, the headline “A player for your own music.” and the HDM home screen.",
+    breadcrumbHome: "HDM",
     privacyMeta: {
-      title: "Privacy Policy — HDM",
+      title: "HDM Privacy Policy: No Data Collection, Music Stays on Device",
       description:
         "How HDM handles data: nothing is collected. Music stays on your iPhone or iPad. Cover art lookup uses Apple’s iTunes Search.",
     },
@@ -191,8 +196,8 @@ export const copy = {
       ],
     },
     supportMeta: {
-      title: "Support — HDM",
-      description: "Help for HDM, the offline music player for your own files on iPhone and iPad.",
+      title: "HDM Support: Import Music, Storage & Deleting Tracks",
+      description: "Help for HDM, the free offline music player for iPhone and iPad: how to import MP3, M4A, WAV and AIFF files, where they are stored, and how to delete tracks.",
     },
     supportDoc: {
       h1: "Support",
@@ -227,6 +232,8 @@ export const copy = {
     pagesLabel: "Разделы",
     privacy: "Конфиденциальность",
     support: "Поддержка",
+    download: "Скачать",
+    footApp: "Приложение",
     home: "На главную",
     soon: "Скоро в App Store",
     storeAlt: "Загрузите в App Store",
@@ -238,9 +245,9 @@ export const copy = {
     notFoundLede: "По этому адресу ничего нет.",
     notFoundHome: "На главную",
     homeMeta: {
-      title: "HDM — плеер для своих файлов на iPhone",
+      title: "HDM — бесплатный офлайн-плеер музыки для iPhone и iPad",
       description:
-        "Бесплатный музыкальный плеер для iPhone без интернета. Свои файлы MP3, M4A, WAV и AIFF на iPhone и iPad. Без подписки, стриминга, рекламы и регистрации.",
+        "HDM — бесплатный офлайн-плеер для iPhone и iPad: слушайте свои файлы MP3, M4A, WAV и AIFF без интернета. Без подписки, рекламы и регистрации.",
       keywords:
         "плеер для iPhone без интернета, музыкальный плеер для своих файлов, mp3 плеер iOS, офлайн плеер iPhone, плеер для iPad",
     },
@@ -373,9 +380,12 @@ export const copy = {
         a: "В версии 1.0 их нет. Плейлисты планируются в одной из следующих версий.",
       },
     ],
-    closeTitle: "Слушайте то, что уже есть.",
+    scanTitle: "Отсканируйте, чтобы скачать HDM",
+    qrAlt: "QR-код, который открывает HDM в App Store",
+    ogAlt: "HDM, бесплатный офлайн-плеер для iPhone и iPad: иконка приложения, заголовок «Плеер для вашей музыки.» и главный экран HDM.",
+    breadcrumbHome: "HDM",
     privacyMeta: {
-      title: "Политика конфиденциальности — HDM",
+      title: "Политика конфиденциальности HDM: без сбора данных",
       description:
         "Как HDM обращается с данными: приложение ничего не собирает. Музыка остаётся на iPhone или iPad. Обложки ищутся через Apple iTunes Search.",
     },
@@ -407,8 +417,8 @@ export const copy = {
       ],
     },
     supportMeta: {
-      title: "Поддержка — HDM",
-      description: "Помощь по HDM — офлайн-плеер для своих аудиофайлов на iPhone и iPad.",
+      title: "Поддержка HDM: импорт музыки, хранение и удаление треков",
+      description: "Помощь по HDM, бесплатному офлайн-плееру для iPhone и iPad: как добавить MP3, M4A, WAV и AIFF, где хранятся файлы и как удалить треки.",
     },
     supportDoc: {
       h1: "Поддержка",
