@@ -11,6 +11,8 @@ export const copy = {
     pagesLabel: "Pages",
     privacy: "Privacy",
     support: "Support",
+    download: "Download",
+    footApp: "App",
     home: "Home",
     soon: "Coming soon to the App Store",
     storeAlt: "Download on the App Store",
@@ -157,7 +159,8 @@ export const copy = {
         a: "Not in version 1.0. Playlists are planned for a later version.",
       },
     ],
-    closeTitle: "Play what you already have.",
+    scanTitle: "Scan to download HDM",
+    qrAlt: "QR code that opens HDM on the App Store",
     privacyMeta: {
       title: "Privacy Policy — HDM",
       description:
@@ -227,6 +230,8 @@ export const copy = {
     pagesLabel: "Разделы",
     privacy: "Конфиденциальность",
     support: "Поддержка",
+    download: "Скачать",
+    footApp: "Приложение",
     home: "На главную",
     soon: "Скоро в App Store",
     storeAlt: "Загрузите в App Store",
@@ -373,7 +378,8 @@ export const copy = {
         a: "В версии 1.0 их нет. Плейлисты планируются в одной из следующих версий.",
       },
     ],
-    closeTitle: "Слушайте то, что уже есть.",
+    scanTitle: "Отсканируйте, чтобы скачать HDM",
+    qrAlt: "QR-код, который открывает HDM в App Store",
     privacyMeta: {
       title: "Политика конфиденциальности — HDM",
       description:

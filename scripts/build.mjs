@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import opentype from "opentype.js";
 import sharp from "sharp";
+import QRCode from "qrcode";
 import { copy } from "../site/content.mjs";
 import {
   appId,
@@ -153,33 +154,54 @@ function brandMark() {
 
 function header(lang, page) {
   const t = copy[lang];
-  const other = lang === "en" ? "ru" : "en";
   return `<a class="skip" href="#content">${esc(t.skip)}</a>
 <header class="chassis"><div class="wrap bar">
 <a class="brand" href="${paths.home[lang]}">${brandMark()}<span class="visually-hidden">HDM</span></a>
 <div class="bar-end">
-<nav class="lang" aria-label="${esc(t.langLabel)}">
-<a href="${paths[page][lang]}" hreflang="${lang}" lang="${lang}" data-lang="${lang}" aria-current="true">${lang.toUpperCase()}</a>
-<a href="${paths[page][other]}" hreflang="${other}" lang="${other}" data-lang="${other}">${other.toUpperCase()}</a>
-</nav>
 <nav aria-label="${esc(t.pagesLabel)}">
-<a href="${paths.privacy[lang]}"${page === "privacy" ? ` aria-current="page"` : ""}>${esc(t.privacy)}</a>
 <a href="${paths.support[lang]}"${page === "support" ? ` aria-current="page"` : ""}>${esc(t.support)}</a>
+<a class="btn-download" href="${esc(appStoreUrl)}">${esc(t.download)}</a>
 </nav>
 </div></div></header>`;
 }
 
-function footer(lang) {
+function footer(lang, page) {
   const t = copy[lang];
+  const other = lang === "en" ? "ru" : "en";
+  const langLink = (code, label) => `<li><a href="${paths[page][code]}" hreflang="${code}" lang="${code}" data-lang="${code}"${code === lang ? ` aria-current="true"` : ""}>${label}</a></li>`;
   return `<footer class="site-footer"><div class="wrap">
-<p class="foot-brand">${brandMark()}<span>${esc(t.footerNote)}</span></p>
-<p>${esc(t.developerLine)}: ${esc(developer)} · <a href="mailto:${esc(email)}">${esc(email)}</a></p>
-<p><a href="${esc(parentUrl)}">${esc(parentName)}</a></p>
-<nav class="foot-links" aria-label="${esc(t.pagesLabel)}">
-<a href="${paths.privacy[lang]}">${esc(t.privacy)}</a>
-<a href="${paths.support[lang]}">${esc(t.support)}</a>
+<div class="foot-panel">
+<div class="foot-brand">
+<a class="foot-logo" href="${paths.home[lang]}" aria-label="HDM">${brandMark()}</a>
+<p class="foot-note">${esc(t.footerNote)}</p>
+</div>
+<nav class="foot-col" aria-labelledby="foot-app">
+<p class="foot-head" id="foot-app">${esc(t.footApp)}</p>
+<ul>
+<li><a href="${esc(appStoreUrl)}">${esc(t.storeAlt)}</a></li>
+<li><a href="${paths.support[lang]}"${page === "support" ? ` aria-current="page"` : ""}>${esc(t.support)}</a></li>
+<li><a href="${paths.privacy[lang]}"${page === "privacy" ? ` aria-current="page"` : ""}>${esc(t.privacy)}</a></li>
+</ul>
 </nav>
+<nav class="foot-col" aria-labelledby="foot-hd">
+<p class="foot-head" id="foot-hd">${esc(parentName)}</p>
+<ul>
+<li><a href="${esc(parentUrl)}">however-digital.fyi</a></li>
+<li><a href="mailto:${esc(email)}">${esc(email)}</a></li>
+</ul>
+</nav>
+<nav class="foot-col foot-lang" aria-labelledby="foot-lang">
+<p class="foot-head" id="foot-lang">${esc(t.langLabel)}</p>
+<ul>
+${langLink("en", "English")}
+${langLink("ru", "Русский")}
+</ul>
+</nav>
+</div>
+<div class="foot-legal">
+<p>${esc(t.developerLine)}: ${esc(developer)}</p>
 <p>© 2026 ${esc(developer)}</p>
+</div>
 </div></footer>`;
 }
 
@@ -259,7 +281,7 @@ ${header(lang, page)}
 <main id="content" tabindex="-1">
 ${body}
 </main>
-${footer(lang)}
+${footer(lang, page)}
 </body>
 </html>
 `;
@@ -311,10 +333,15 @@ ${waveform()}
 <h2 id="faq-title">${esc(t.faqTitle)}</h2>
 <div class="faq">${faq}</div>
 </div></section>
-<section class="section close"><div class="wrap"><div class="cta">
-${brandMark()}
-<h2>${esc(t.closeTitle)}</h2>
-${badge(lang, badgeSize, false)}
+<section class="section close" aria-labelledby="scan-title"><div class="wrap"><div class="scan">
+<h2 id="scan-title">${esc(t.scanTitle)}</h2>
+<div class="scan-phone">
+<div class="device device-iphone"><div class="screen scan-screen">
+<span class="scan-island" aria-hidden="true"></span>
+<a class="scan-qr" href="${esc(appStoreUrl)}" aria-label="${esc(t.storeAlt)}"><img src="/brand/qr-app-store.svg" width="450" height="450" alt="${esc(t.qrAlt)}" decoding="async"></a>
+</div></div>
+</div>
+<div class="scan-badge">${badge(lang, badgeSize, false)}</div>
 </div></div></section>`;
 }
 
@@ -423,15 +450,11 @@ ${iconLinks}
 <a class="brand t-en" href="/">${brandMark()}<span class="visually-hidden">HDM</span></a>
 <a class="brand t-ru" href="/ru/">${brandMark()}<span class="visually-hidden">HDM</span></a>
 <div class="bar-end">
-<div class="lang" role="group" aria-label="Language">
-<button type="button" data-set-lang="en" aria-pressed="true">EN</button>
-<button type="button" data-set-lang="ru" aria-pressed="false">RU</button>
-</div>
 <nav aria-label="Pages">
-<a class="t-en" href="/privacy/">${esc(copy.en.privacy)}</a>
-<a class="t-ru" href="/ru/privacy/">${esc(copy.ru.privacy)}</a>
 <a class="t-en" href="/support/">${esc(copy.en.support)}</a>
 <a class="t-ru" href="/ru/support/">${esc(copy.ru.support)}</a>
+<a class="btn-download t-en" href="${esc(appStoreUrl)}">${esc(copy.en.download)}</a>
+<a class="btn-download t-ru" href="${esc(appStoreUrl)}">${esc(copy.ru.download)}</a>
 </nav>
 </div></div></header>
 <main id="content" tabindex="-1"><div class="wrap article">
@@ -445,13 +468,67 @@ ${iconLinks}
 </p>
 </div></main>
 <footer class="site-footer"><div class="wrap">
-<p class="t-en">${esc(copy.en.developerLine)}: ${esc(developer)} · <a href="mailto:${esc(email)}">${esc(email)}</a></p>
-<p class="t-ru">${esc(copy.ru.developerLine)}: ${esc(developer)} · <a href="mailto:${esc(email)}">${esc(email)}</a></p>
-<p><a href="${esc(parentUrl)}">${esc(parentName)}</a></p>
+<div class="foot-panel">
+<div class="foot-brand">
+<a class="foot-logo t-en" href="/" aria-label="HDM">${brandMark()}</a>
+<a class="foot-logo t-ru" href="/ru/" aria-label="HDM">${brandMark()}</a>
+<p class="foot-note">${esc(copy.en.footerNote)}</p>
+</div>
+<nav class="foot-col" aria-label="${esc(copy.en.footApp)} / ${esc(copy.ru.footApp)}">
+<p class="foot-head">${both("footApp")}</p>
+<ul>
+<li><a href="${esc(appStoreUrl)}">${both("storeAlt")}</a></li>
+<li><a class="t-en" href="/support/">${esc(copy.en.support)}</a><a class="t-ru" href="/ru/support/">${esc(copy.ru.support)}</a></li>
+<li><a class="t-en" href="/privacy/">${esc(copy.en.privacy)}</a><a class="t-ru" href="/ru/privacy/">${esc(copy.ru.privacy)}</a></li>
+</ul>
+</nav>
+<nav class="foot-col">
+<p class="foot-head">${esc(parentName)}</p>
+<ul>
+<li><a href="${esc(parentUrl)}">however-digital.fyi</a></li>
+<li><a href="mailto:${esc(email)}">${esc(email)}</a></li>
+</ul>
+</nav>
+<div class="foot-col foot-lang">
+<p class="foot-head">${both("langLabel")}</p>
+<div class="lang" role="group" aria-label="Language / Язык">
+<button type="button" data-set-lang="en" aria-pressed="true" lang="en">English</button>
+<button type="button" data-set-lang="ru" aria-pressed="false" lang="ru">Русский</button>
+</div>
+</div>
+</div>
+<div class="foot-legal">
+<p>${both("developerLine")}: ${esc(developer)}</p>
+<p>© 2026 ${esc(developer)}</p>
+</div>
 </div></footer>
 </body>
 </html>
 `;
+}
+
+async function qrSvg() {
+  const qr = QRCode.create(appStoreUrl, { errorCorrectionLevel: "H" });
+  const n = qr.modules.size;
+  const data = qr.modules.data;
+  const quiet = 4;
+  const total = n + quiet * 2;
+  let d = "";
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) if (data[y * n + x]) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+  }
+  // The HDM icon sits in the middle; level H tolerates ~30% damage, the logo covers ~5%.
+  const side = Math.round(total * 0.24);
+  const off = (total - side) / 2;
+  const icon = await sharp(join(root, "site", "brand", "icon.png")).resize(240, 240).png({ compressionLevel: 9, palette: true }).toBuffer();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="${esc(appStoreUrl)}">
+<rect width="${total}" height="${total}" rx="2" fill="#ffffff"/>
+<path d="${d}" fill="#000000"/>
+<rect x="${off}" y="${off}" width="${side}" height="${side}" rx="1.6" fill="#ffffff"/>
+<image href="data:image/png;base64,${icon.toString("base64")}" x="${off + 0.8}" y="${off + 0.8}" width="${side - 1.6}" height="${side - 1.6}"/>
+</svg>
+`;
+  write(join(pub, "brand", "qr-app-store.svg"), svg);
 }
 
 function fontsCss() {
@@ -785,6 +862,7 @@ const css = fontsCss() + readFileSync(join(root, "site", "site.css"), "utf8");
 write(join(pub, "site.css"), css);
 cpSync(join(root, "site", "brand", "app-store-en.svg"), join(pub, "brand", "app-store-en.svg"));
 cpSync(join(root, "site", "brand", "app-store-ru.svg"), join(pub, "brand", "app-store-ru.svg"));
+await qrSvg();
 clientScripts();
 
 const images = await rasterShots();
