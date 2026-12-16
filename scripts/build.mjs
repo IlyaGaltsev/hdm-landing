@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import opentype from "opentype.js";
 import sharp from "sharp";
@@ -18,6 +19,14 @@ import {
 } from "../site/config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const lastmod = (() => {
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", "site", "scripts"], { cwd: root, encoding: "utf8" }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch {}
+  return new Date().toISOString().slice(0, 10);
+})();
 const pub = join(root, "public");
 const fontRoot = join(root, "node_modules", "@fontsource");
 
@@ -222,16 +231,17 @@ function shell({ lang, page, path, meta, body, images, preloadImage, jsonld, noi
   const t = copy[lang];
   const other = lang === "en" ? "ru" : "en";
   const canonical = origin + path;
-  const enHref = origin + paths[page][other === "ru" ? "en" : "en"];
-  const ruHref = origin + paths[page].ru;
-  const xHref = origin + paths[page].en;
+  const alt = alts(lang, path);
+  const enHref = alt.en;
+  const ruHref = alt.ru;
+  const xHref = alt.x;
   const fontPreload = (lang === "ru"
     ? ["/fonts/sofia-sans-cyrillic-700.woff2", "/fonts/manrope-cyrillic-400.woff2"]
     : ["/fonts/sofia-sans-latin-700.woff2", "/fonts/manrope-latin-400.woff2"])
     .map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`)
     .join("");
   const imagePreload = preloadImage
-    ? `<link rel="preload" href="${preloadImage}" as="image" type="image/avif" fetchpriority="high">`
+    ? `<link rel="preload" href="${preloadImage.src}" imagesrcset="${esc(preloadImage.srcset)}" imagesizes="${SIZES.hero}" as="image" type="image/avif" fetchpriority="high">`
     : "";
   const ogImage = `${origin}/og-${lang}.png`;
   const robots = noindex ? `<meta name="robots" content="noindex">` : "";
@@ -248,7 +258,7 @@ ${meta.keywords ? `<meta name="keywords" content="${esc(meta.keywords)}">` : ""}
 <meta name="author" content="${esc(developer)}">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#050507" media="(prefers-color-scheme: dark)">
-${robots}
+${noindex ? robots : `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">`}
 ${itunes}
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" hreflang="en" href="${enHref}">
@@ -262,13 +272,16 @@ ${itunes}
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:image" content="${ogImage}">
+<meta property="og:image:secure_url" content="${ogImage}">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(meta.title)}">
+<meta property="og:image:alt" content="${esc(t.ogAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(meta.title)}">
 <meta name="twitter:description" content="${esc(meta.description)}">
 <meta name="twitter:image" content="${ogImage}">
+<meta name="twitter:image:alt" content="${esc(t.ogAlt)}">
 ${iconLinks}
 ${fontPreload}
 ${imagePreload}
@@ -371,60 +384,138 @@ ${blocks}
 </article>`;
 }
 
-function homeJson(lang, images) {
+function websiteNode(lang) {
+  const t = copy[lang];
+  return {
+    "@type": "WebSite",
+    "@id": `${origin}/#website`,
+    url: `${origin}/`,
+    name: "HDM",
+    alternateName: "However Digital Music",
+    description: t.homeMeta.description,
+    inLanguage: ["en", "ru"],
+    publisher: { "@id": `${parentUrl}#organization` },
+  };
+}
+
+function appNode(lang, images) {
   const t = copy[lang];
   const shots = [...t.shots, ...t.ipad].map((shot) => origin + images[shot.id].png);
   return {
+    "@type": ["MobileApplication", "SoftwareApplication"],
+    "@id": `${origin}/#app`,
+    name: "HDM",
+    alternateName: "However Digital Music",
+    url: origin + paths.home[lang],
+    operatingSystem: "iOS 26.1 or later, iPadOS 26.1 or later",
+    applicationCategory: "MusicApplication",
+    applicationSubCategory: "Offline music player",
+    installUrl: appStoreUrl,
+    downloadUrl: appStoreUrl,
+    isAccessibleForFree: true,
+    inLanguage: ["en", "ru"],
+    description: t.homeMeta.description,
+    featureList: t.features.map((item) => `${item.title}: ${item.body}`),
+    image: `${origin}/icon-512.png`,
+    logo: `${origin}/icon-512.png`,
+    screenshot: shots,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock", url: appStoreUrl },
+    author: { "@type": "Person", name: developer, email },
+    publisher: { "@id": `${parentUrl}#organization` },
+  };
+}
+
+function orgNode() {
+  return {
+    "@type": "Organization",
+    "@id": `${parentUrl}#organization`,
+    name: parentName,
+    url: parentUrl,
+    logo: `${origin}/icon-512.png`,
+  };
+}
+
+function faqNode(items) {
+  return {
+    "@type": "FAQPage",
+    mainEntity: items.map(([q, a]) => ({
+      "@type": "Question",
+      name: q,
+      acceptedAnswer: { "@type": "Answer", text: a },
+    })),
+  };
+}
+
+function breadcrumbNode(lang, page, path, name) {
+  const t = copy[lang];
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: t.breadcrumbHome, item: origin + paths.home[lang] },
+      { "@type": "ListItem", position: 2, name, item: origin + path },
+    ],
+  };
+}
+
+function homeJson(lang, images) {
+  const t = copy[lang];
+  return {
     "@context": "https://schema.org",
     "@graph": [
+      orgNode(),
+      websiteNode(lang),
+      appNode(lang, images),
+      faqNode(t.faq.map((item) => [item.q, item.a])),
+    ],
+  };
+}
+
+function privacyJson(lang) {
+  const t = copy[lang];
+  const path = paths.privacy[lang];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      orgNode(),
+      websiteNode(lang),
       {
-        "@type": "Organization",
-        "@id": `${parentUrl}#organization`,
-        name: parentName,
-        url: parentUrl,
-        logo: `${origin}/icon-512.png`,
+        "@type": "WebPage",
+        "@id": `${origin}${path}#webpage`,
+        url: origin + path,
+        name: t.privacyMeta.title,
+        description: t.privacyMeta.description,
+        inLanguage: lang,
+        isPartOf: { "@id": `${origin}/#website` },
+        about: { "@id": `${origin}/#app` },
+        dateModified: t.privacyDoc.dateTime,
       },
-      {
-        "@type": ["MobileApplication", "SoftwareApplication"],
-        "@id": `${origin}/#app`,
-        name: "HDM",
-        alternateName: "However Digital Music",
-        operatingSystem: "iOS",
-        applicationCategory: "MusicApplication",
-        installUrl: appStoreUrl,
-        downloadUrl: appStoreUrl,
-        isAccessibleForFree: true,
-        inLanguage: ["en", "ru"],
-        description: t.homeMeta.description,
-        image: `${origin}/icon-512.png`,
-        logo: `${origin}/icon-512.png`,
-        screenshot: shots,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        author: { "@type": "Person", name: developer, email },
-        publisher: { "@id": `${parentUrl}#organization` },
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: t.faq.map((item) => ({
-          "@type": "Question",
-          name: item.q,
-          acceptedAnswer: { "@type": "Answer", text: item.a },
-        })),
-      },
+      breadcrumbNode(lang, "privacy", path, t.privacy),
     ],
   };
 }
 
 function supportJson(lang) {
-  const doc = copy[lang].supportDoc;
+  const t = copy[lang];
+  const doc = t.supportDoc;
+  const path = paths.support[lang];
   return {
     "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: doc.blocks.map((block) => ({
-      "@type": "Question",
-      name: block.h,
-      acceptedAnswer: { "@type": "Answer", text: block.parts.map((part) => part.t || part.code || (part.mail ? email : "")).join("") },
-    })),
+    "@graph": [
+      orgNode(),
+      websiteNode(lang),
+      {
+        "@type": "WebPage",
+        "@id": `${origin}${path}#webpage`,
+        url: origin + path,
+        name: t.supportMeta.title,
+        description: t.supportMeta.description,
+        inLanguage: lang,
+        isPartOf: { "@id": `${origin}/#website` },
+        about: { "@id": `${origin}/#app` },
+      },
+      breadcrumbNode(lang, "support", path, t.support),
+      faqNode(doc.blocks.map((block) => [block.h, block.parts.map((part) => part.t || part.code || (part.mail ? email : "")).join("")])),
+    ],
   };
 }
 
@@ -836,11 +927,11 @@ function sitemap() {
     [paths.privacy.en, paths.privacy.ru],
     [paths.support.en, paths.support.ru],
   ];
-  const urls = pairs.flatMap(([en, ru]) => [en, ru]).map((loc) => {
-    const en = loc.startsWith("/ru/") || loc === "/ru/" ? null : loc;
+  const urls = pairs.flatMap((pair) => pair).map((loc) => {
     const pair = pairs.find((item) => item.includes(loc));
     return `  <url>
     <loc>${origin}${loc}</loc>
+    <lastmod>${lastmod}</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="${origin}${pair[0]}"/>
     <xhtml:link rel="alternate" hreflang="ru" href="${origin}${pair[1]}"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${pair[0]}"/>
@@ -883,7 +974,7 @@ for (const lang of ["en", "ru"]) {
     path: homePath,
     meta: copy[lang].homeMeta,
     body: homeBody(lang, images[lang], badgeSize),
-    preloadImage: images[lang]["iphone-home"].avif.split(",")[1].trim().split(" ")[0],
+    preloadImage: { src: images[lang]["iphone-home"].avif.split(",")[0].trim().split(" ")[0], srcset: images[lang]["iphone-home"].avif },
     jsonld: homeJson(lang, images[lang]),
   }));
   const privacyPath = paths.privacy[lang];
@@ -893,7 +984,7 @@ for (const lang of ["en", "ru"]) {
     path: privacyPath,
     meta: copy[lang].privacyMeta,
     body: privacyBody(lang),
-    jsonld: null,
+    jsonld: privacyJson(lang),
   }));
   const supportPath = paths.support[lang];
   write(join(pub, supportPath, "index.html"), shell({
@@ -912,6 +1003,8 @@ write(join(pub, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/si
 write(join(pub, "site.webmanifest"), JSON.stringify({
   name: "HDM — However Digital Music",
   short_name: "HDM",
+  description: "Free offline music player for your own audio files on iPhone and iPad.",
+  id: "/",
   start_url: "/",
   display: "browser",
   background_color: "#110f0c",

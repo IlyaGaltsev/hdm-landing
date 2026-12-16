@@ -66,3 +66,33 @@ assert.doesNotMatch(en, /mark\.svg/);
 assert.equal(readFileSync("public/favicon.ico").length > 100, true);
 
 console.log("checks ok");
+
+// SEO: canonical + hreflang, social tags, structured data, sitemap.
+{
+  const origin = "https://music.however-digital.fyi";
+  const pages = [
+    [en, "/", "/", "/ru/"],
+    [ru, "/ru/", "/", "/ru/"],
+    [privacy, "/privacy/", "/privacy/", "/ru/privacy/"],
+    [privacyRu, "/ru/privacy/", "/privacy/", "/ru/privacy/"],
+    [support, "/support/", "/support/", "/ru/support/"],
+    [supportRu, "/ru/support/", "/support/", "/ru/support/"],
+  ];
+  for (const [html, path, enPath, ruPath] of pages) {
+    assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}">`), `canonical ${path}`);
+    assert.ok(html.includes(`hreflang="en" href="${origin}${enPath}"`), `hreflang en ${path}`);
+    assert.ok(html.includes(`hreflang="ru" href="${origin}${ruPath}"`), `hreflang ru ${path}`);
+    assert.ok(html.includes(`hreflang="x-default" href="${origin}${enPath}"`), `hreflang x-default ${path}`);
+    assert.ok(html.includes(`<meta property="og:url" content="${origin}${path}">`), `og:url ${path}`);
+    for (const tag of ["og:title", "og:description", "og:image:alt", "twitter:card", "twitter:title", "twitter:description", "twitter:image", "twitter:image:alt", "og:locale:alternate"]) {
+      assert.ok(html.includes(`"${tag}"`), `${tag} ${path}`);
+    }
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1].replace(/\\u003c/g, "<")));
+    const types = blocks.flatMap((b) => (b["@graph"] || [b]).map((n) => n["@type"]).flat());
+    assert.ok(types.includes("WebSite"), `WebSite ${path}`);
+    if (path !== "/" && path !== "/ru/") assert.ok(types.includes("BreadcrumbList"), `BreadcrumbList ${path}`);
+    assert.ok(!JSON.stringify(blocks).includes("aggregateRating"), `no aggregateRating ${path}`);
+  }
+  const sitemap = readFileSync("public/sitemap.xml", "utf8");
+  assert.equal((sitemap.match(/<lastmod>/g) || []).length, 6);
+}
